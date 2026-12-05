@@ -165,13 +165,12 @@ export default async function handler(request, context) {
       return new Response(JSON.stringify({ status: 'ok' }), { status: 200 });
     }
 
-    // 🔥 LOGIKA PERGANTIAN SALURAN OTOMATIS & LANJUT TANPA @
+    // 🔥 LOGIKA PERGANTIAN SALURAN OTOMATIS & TERKUNCI DENGAN PASTI
     let aiPilihanLama = await getRedis(`sesi_${chatId}`);
     let aiPilihanBaru = null;
 
-    // Deteksi jika pengguna mengetik awalan perintah baru (@...)
     if (pesanLowercase.includes("@search") || pesanLowercase.startsWith("/search")) aiPilihanBaru = "search";
-    else if (pesanLowercase.includes("@gemini")) aiPilihanBaru = "gemini";
+    else if (pesanLowercase.includes("@gemini") || (fotoMasuk && pesanUser === "" && aiPilihanLama !== "edit")) aiPilihanBaru = "gemini";
     else if (pesanLowercase.includes("@groq") || pesanLowercase.includes("@grok")) aiPilihanBaru = "groq";
     else if (pesanLowercase.includes("@super")) aiPilihanBaru = "super";
     else if (pesanLowercase.includes("@nano")) aiPilihanBaru = "nano";
@@ -179,18 +178,15 @@ export default async function handler(request, context) {
     else if (pesanLowercase.includes("@edit")) aiPilihanBaru = "edit";
     else if (pesanLowercase.includes("@analisatugas")) aiPilihanBaru = "analisatugas";
     else if (pesanLowercase.includes("@tugasumum")) aiPilihanBaru = "tugasumum";
-    else if (fotoMasuk && pesanUser === "" && aiPilihanLama !== "edit") aiPilihanBaru = "gemini";
 
-    // PENTING: Jika ada perintah baru (@...), pakai yang baru. 
-    // Jika tidak ada (@...), otomatis gunakan sesi AI yang sedang aktif sebelumnya!
     let aiPilihan = aiPilihanBaru || aiPilihanLama;
 
     if (!aiPilihan) {
-      await kirimPesanTelegram(chatId, "💡 Silakan panggil AI terlebih dahulu di awal.\nContoh: `@groq halo` atau `@gemini`. Setelah itu, Anda bisa lanjut mengobrol tanpa perlu mengetik `@` lagi.");
+      await kirimPesanTelegram(chatId, "💡 Silakan panggil AI terlebih dahulu.\nContoh: `@search berita terkini`, `@groq halo`, atau `@analisatugas` (kirim foto/pdf)");
       return new Response(JSON.stringify({ status: 'ok' }), { status: 200 });
     }
 
-    // SIMPAN/PERBARUI SESI AKTIF KE REDIS
+    // WAJIB SIMPAN SESI AKTIF KE REDIS
     await setRedis(`sesi_${chatId}`, aiPilihan);
 
     context.waitUntil(prosesLatarBelakang(chatId, aiPilihan, pesanUser, pesanLowercase, fotoMasuk, dokumenMasuk));
