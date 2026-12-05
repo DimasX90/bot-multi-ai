@@ -169,8 +169,9 @@ export default async function handler(request, context) {
     let aiPilihanLama = await getRedis(`sesi_${chatId}`);
     let aiPilihanBaru = null;
 
+    // Deteksi prioritas jika pengguna mengetik awalan perintah secara langsung
     if (pesanLowercase.includes("@search") || pesanLowercase.startsWith("/search")) aiPilihanBaru = "search";
-    else if (pesanLowercase.includes("@gemini") || (fotoMasuk && pesanUser === "" && aiPilihanLama !== "edit")) aiPilihanBaru = "gemini";
+    else if (pesanLowercase.includes("@gemini")) aiPilihanBaru = "gemini";
     else if (pesanLowercase.includes("@groq") || pesanLowercase.includes("@grok")) aiPilihanBaru = "groq";
     else if (pesanLowercase.includes("@super")) aiPilihanBaru = "super";
     else if (pesanLowercase.includes("@nano")) aiPilihanBaru = "nano";
@@ -178,7 +179,9 @@ export default async function handler(request, context) {
     else if (pesanLowercase.includes("@edit")) aiPilihanBaru = "edit";
     else if (pesanLowercase.includes("@analisatugas")) aiPilihanBaru = "analisatugas";
     else if (pesanLowercase.includes("@tugasumum")) aiPilihanBaru = "tugasumum";
+    else if (fotoMasuk && pesanUser === "" && aiPilihanLama !== "edit") aiPilihanBaru = "gemini";
 
+    // PERBAIKAN: Jika ada perintah baru (@...), paksa pindah saluran. Jika tidak ada, baru gunakan sesi lama.
     let aiPilihan = aiPilihanBaru || aiPilihanLama;
 
     if (!aiPilihan) {
